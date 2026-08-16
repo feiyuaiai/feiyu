@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0A0E14" />
+  <meta name="apple-mobile-web-app-title" content="CR助手" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-touch-fullscreen" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="assets/icons/icon-512.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>CR 战术助手</title>
+</head>
+<body>
+  <div id="app">
+    <!-- 引导页 -->
+    <div id="onboarding" class="screen onboarding">
+      <div class="onboarding-card">
+        <div class="logo-pulse">
+          <svg viewBox="0 0 100 100" class="logo-svg">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="#00E676" stroke-width="3" opacity="0.3"/>
+            <circle cx="50" cy="50" r="30" fill="none" stroke="#00E676" stroke-width="2"/>
+            <line x1="50" y1="15" x2="50" y2="85" stroke="#00E676" stroke-width="2"/>
+            <line x1="15" y1="50" x2="85" y2="50" stroke="#00E676" stroke-width="2"/>
+            <circle cx="50" cy="50" r="5" fill="#00E676"/>
+          </svg>
+        </div>
+        <h1>CR 战术助手</h1>
+        <p class="subtitle">摄像头实时识别 · AR 出牌指引</p>
+        <div class="steps">
+          <div class="step"><span class="step-num">1</span><span>授权摄像头</span></div>
+          <div class="step"><span class="step-num">2</span><span>校准屏幕区域</span></div>
+          <div class="step"><span class="step-num">3</span><span>配置你的卡组</span></div>
+        </div>
+        <button id="btn-start" class="btn-primary">
+          <span>开始使用</span>
+        </button>
+        <p class="hint">纯视觉识别，不读取游戏数据，安全无封号风险</p>
+      </div>
+    </div>
+
+    <!-- 主界面 -->
+    <div id="main" class="screen main hidden">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="canvas-preview"></canvas>
+      <canvas id="canvas-overlay"></canvas>
+
+      <!-- 顶部状态栏 -->
+      <div class="top-bar">
+        <div class="elixir-display">
+          <div class="elixir-icon">
+            <svg viewBox="0 0 24 24" fill="#9C27B0"><path d="M12 2C8 8 6 12 6 15a6 6 0 0012 0c0-3-2-7-6-13z"/></svg>
+          </div>
+          <span id="elixir-value">0</span>
+        </div>
+        <div class="status-indicator">
+          <span id="status-dot" class="dot"></span>
+          <span id="status-text">未连接</span>
+        </div>
+        <button id="btn-settings" class="icon-btn" aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        </button>
+      </div>
+
+      <!-- 校准提示 -->
+      <div id="calibration-hint" class="calibration-hint hidden">
+        <p id="calibration-text">请点击游戏画面的四个角</p>
+        <div class="calibration-points">
+          <span data-point="0" class="cal-point">左上</span>
+          <span data-point="1" class="cal-point">右上</span>
+          <span data-point="2" class="cal-point">右下</span>
+          <span data-point="3" class="cal-point">左下</span>
+        </div>
+        <button id="btn-cal-confirm" class="btn-small">确认校准</button>
+        <button id="btn-cal-cancel" class="btn-small btn-ghost">取消</button>
+      </div>
+
+      <!-- 底部推荐卡片 -->
+      <div id="recommendation-card" class="recommendation-card hidden">
+        <div class="rec-main">
+          <div class="rec-card-icon" id="rec-icon">?</div>
+          <div class="rec-info">
+            <div class="rec-card-name" id="rec-name">等待中...</div>
+            <div class="rec-position" id="rec-position">攒圣水观察对手</div>
+          </div>
+          <div class="rec-confidence">
+            <svg viewBox="0 0 36 36" class="confidence-ring">
+              <path class="ring-bg" d="M18 2.08a15.92 15.92 0 110 31.84 15.92 15.92 0 010-31.84z"/>
+              <path id="rec-ring" class="ring-fg" stroke-dasharray="0,100" d="M18 2.08a15.92 15.92 0 110 31.84 15.92 15.92 0 010-31.84z"/>
+            </svg>
+            <span id="rec-confidence-text">0%</span>
+          </div>
+        </div>
+        <div class="rec-reason" id="rec-reason">启动摄像头并校准后开始分析</div>
+        <div class="rec-alt" id="rec-alt"></div>
+      </div>
+
+      <!-- 语音按钮 -->
+      <button id="btn-speech" class="speech-btn" aria-label="语音播报">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+          <path d="M19 10v2a7 7 0 01-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- 设置面板 -->
+    <div id="settings-panel" class="settings-panel hidden">
+      <div class="settings-inner">
+        <div class="settings-header">
+          <h2>设置</h2>
+          <button id="btn-close-settings" class="icon-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <section class="settings-section">
+          <h3>屏幕校准</h3>
+          <p class="section-desc">让 AI 准确识别游戏区域</p>
+          <button id="btn-recalibrate" class="btn-secondary">重新校准屏幕</button>
+        </section>
+
+        <section class="settings-section">
+          <h3>我的卡组</h3>
+          <p class="section-desc">选择你当前使用的 8 张卡牌</p>
+          <div id="deck-editor" class="deck-editor"></div>
+          <div class="deck-current">
+            <span>当前卡组：</span>
+            <span id="deck-list">未配置</span>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>卡牌模板</h3>
+          <p class="section-desc">上传手牌截图以提升识别率</p>
+          <input type="file" id="template-upload" accept="image/*" multiple />
+          <div id="template-list" class="template-list"></div>
+        </section>
+
+        <section class="settings-section">
+          <h3>使用教程</h3>
+          <ol class="tutorial">
+            <li>将 iPhone 架在电脑屏幕前方，确保游戏画面完整入镜</li>
+            <li>点击"重新校准屏幕"，依次点击游戏画面四个角</li>
+            <li>在卡组设置中选择你使用的 8 张卡牌</li>
+            <li>返回主界面，进入对战即可看到实时推荐</li>
+            <li>右下角麦克风按钮可开关语音播报</li>
+          </ol>
+        </section>
+      </div>
+    </div>
+
+    <!-- Loading 遮罩 -->
+    <div id="loading" class="loading hidden">
+      <div class="spinner"></div>
+      <p id="loading-text">加载中...</p>
+    </div>
+  </div>
+
+  <script src="lib/opencv.js" async></script>
+  <script src="js/config.js"></script>
+  <script src="js/strategy/cardDatabase.js"></script>
+  <script src="js/strategy/engine.js"></script>
+  <script src="js/vision/camera.js"></script>
+  <script src="js/vision/calibration.js"></script>
+  <script src="js/vision/recognizer.js"></script>
+  <script src="js/ui/speech.js"></script>
+  <script src="js/ui/overlay.js"></script>
+  <script src="js/ui/settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
